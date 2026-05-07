@@ -1,0 +1,24 @@
+[project]
+name = "nori"
+version = "0.1.0"
+description = "Images to Markdown converter using Claude or Codex vision — named after the LOTR dwarf"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "claude-agent-sdk>=0.1.0",
+]
+
+[project.optional-dependencies]
+codex = [
+    "codex-app-server-sdk @ {root:uri}/references/codex/sdk/python",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project.scripts]
+nori = "nori:main"
