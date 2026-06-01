@@ -4,6 +4,8 @@ PDF/Image to Markdown converter using Claude's vision. Named after Nori, the dwa
 
 Renders PDF pages to images using macOS native APIs, then uses the [Claude Agent SDK](https://github.com/anthropics/claude-agent-sdk-python) to visually read each page and produce faithful markdown — including ASCII art for diagrams.
 
+Use it as a standalone CLI, or as a [Claude Code skill](#use-inside-claude-code-skill) that runs entirely inside your editor.
+
 ## Why nori?
 
 Most PDF-to-markdown tools extract embedded text, which misses diagrams, figures, and visual layout. nori **sees** each page as an image and converts what it sees, preserving:
@@ -13,6 +15,49 @@ Most PDF-to-markdown tools extract embedded text, which misses diagrams, figures
 - Diagrams and flowcharts as ASCII art
 - Code snippets with syntax highlighting
 - Math equations in LaTeX notation
+
+## Use inside Claude Code (skill)
+
+nori also ships as a [Claude Code skill](https://code.claude.com/docs/en/skills), so you
+can convert documents without leaving your editor. The skill does **not** use the Python
+pipeline or the Agent SDK — Claude Code is already a vision model, so it reads the pages
+itself. The only bundled helper is a tiny macOS PDF rasterizer
+(`.claude/skills/nori/scripts/render_pdf.js`).
+
+### Install
+
+The skill lives in this repo at `.claude/skills/nori/`, so it's active whenever you run
+Claude Code inside the project. To use it from **any** project, copy it to your personal
+skills folder:
+
+```bash
+cp -r .claude/skills/nori ~/.claude/skills/
+```
+
+### Use
+
+Invoke it directly:
+
+```
+/nori document.pdf
+/nori paper.pdf -o notes.md -w 6 -p 1-5 --scale 3.0
+/nori ./exported_pages/
+```
+
+…or just ask in plain language ("convert this PDF to markdown") and Claude loads the skill
+automatically.
+
+Flags: `-o/--output`, `-w/--workers` (parallel transcription subagents, default 4),
+`-p/--pages` (e.g. `1-5`), `--scale` (default 2.0).
+
+### Skill vs. CLI
+
+|                    | CLI (`uv run nori`)              | Skill (`/nori`)             |
+| ------------------ | -------------------------------- | --------------------------- |
+| Conversion engine  | Claude Agent SDK (separate runs) | Claude Code's own vision    |
+| PDF rendering       | macOS PDFKit                     | macOS PDFKit (same script)  |
+| `-w` parallelism   | hard limit (asyncio semaphore)   | best-effort (subagents)     |
+| Resume after crash | yes (state in `~/.nori/`)        | no — single session         |
 
 ## Requirements
 
@@ -56,7 +101,7 @@ positional arguments:
 
 options:
   -o, --output OUTPUT   Output markdown file (default: <input_name>.md)
-  -w, --workers N       Number of parallel workers (default: 4)
+  -w, --workers N       Number of parallel workers (default: 1)
   --scale SCALE         Scale factor for PDF rendering (default: 2.0)
   --clean               Clear saved state and start fresh
 ```
